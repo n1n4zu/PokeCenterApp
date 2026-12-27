@@ -1,5 +1,6 @@
 from getpass import getuser
 import os
+import sys
 from sys import platform
 from urllib.request import urlretrieve as wget
 import subprocess
@@ -11,9 +12,12 @@ LINUX_PATH = f'/home/{user}/Documents/PokeCenter'
 
 if __name__ == '__main__':
     if platform == 'win32':
-        os.makedirs(WIN_PATH)
-        os.makedirs(WIN_PATH + '\\imgs')
-        os.makedirs(WIN_PATH + '\\imgs\\icon')
+        os.makedirs(WIN_PATH, exist_ok=True)
+        os.makedirs(WIN_PATH + '\\imgs', exist_ok=True)
+        os.makedirs(WIN_PATH + '\\imgs\\icon', exist_ok=True)
+
+        wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/imgs/icon/pokecentericon.ico',
+             f'{WIN_PATH}\\imgs\\icon\\pokecentericon.ico')
 
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/PokeCenterApp.py',
              f'{WIN_PATH}\\PokeCenterApp.py')
@@ -26,9 +30,6 @@ if __name__ == '__main__':
 
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/datasets.py',
              f'{WIN_PATH}\\datasets.py')
-
-        wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/download_datasets.py',
-             f'{WIN_PATH}\\download_datasets.py')
 
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/download_imgs.py',
              f'{WIN_PATH}\\download_imgs.py')
@@ -49,16 +50,24 @@ if __name__ == '__main__':
              f'{WIN_PATH}\\requirements.txt')
 
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/PokeCenter.spec',
-             f'{LINUX_PATH}\\PokeCenter.spec')
+             f'{WIN_PATH}\\PokeCenter.spec')
 
-        os.system(f'python -m venv {WIN_PATH}\\pkcvenv')
-        os.system(f'{WIN_PATH}\\pkcvenv\\Scripts\\activate && pip install -r {WIN_PATH}\\requirements.txt')
-        os.system(f'{WIN_PATH}\\pkcvenv\\Scripts\\activate && pyinstaller PokeCenter.spec')
+        subprocess.run([sys.executable, '-m', 'venv', 'pkcvenv'], cwd=WIN_PATH, check=True)
+
+        python = f'{WIN_PATH}\\pkcvenv\\Scripts\\python.exe'
+
+        for command in (['-m', 'pip', 'install', '-r', 'requirements.txt'],
+                        ['download_imgs.py'],
+                        ['-m', 'PyInstaller', '--noconfirm', 'PokeCenter.spec']):
+            subprocess.run([python, *command], cwd=WIN_PATH, check=True)
 
     if platform == 'linux':
-        os.makedirs(LINUX_PATH)
-        os.makedirs(LINUX_PATH + '/imgs')
-        os.makedirs(LINUX_PATH + '/imgs/icon')
+        os.makedirs(LINUX_PATH, exist_ok=True)
+        os.makedirs(LINUX_PATH + '/imgs', exist_ok=True)
+        os.makedirs(LINUX_PATH + '/imgs/icon', exist_ok=True)
+
+        wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/imgs/icon/pokecentericon.ico',
+             f'{LINUX_PATH}/imgs/icon/pokecentericon.ico')
 
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/PokeCenterApp.py',
              f'{LINUX_PATH}/PokeCenterApp.py')
@@ -71,9 +80,6 @@ if __name__ == '__main__':
 
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/datasets.py',
              f'{LINUX_PATH}/datasets.py')
-
-        wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/download_datasets.py',
-             f'{LINUX_PATH}/download_datasets.py')
 
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/download_imgs.py',
              f'{LINUX_PATH}/download_imgs.py')
@@ -96,14 +102,15 @@ if __name__ == '__main__':
         wget('https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main/PokeCenter.spec',
              f'{LINUX_PATH}/PokeCenter.spec')
 
-        os.system(f'python -m venv {LINUX_PATH}/pkcvenv')
+        subprocess.run([sys.executable, '-m', 'venv', 'pkcvenv'], cwd=LINUX_PATH, check=True)
+
+        python = f'{LINUX_PATH}/pkcvenv/bin/python'
+
         subprocess.run(
-            [f'{LINUX_PATH}/pmvenv/bin/python', '-m', 'pip', 'install', '-r',
+            [python, '-m', 'pip', 'install', '-r',
              f'{LINUX_PATH}/requirements.txt'],
             check=True
         )
-        
-        subprocess.run(
-            [f'{LINUX_PATH}/pmvenv/bin/python', 'pyinstaller', 'PokeCenter.spec'],
-            check=True
-        )
+        subprocess.run([python, 'download_imgs.py'], cwd=LINUX_PATH, check=True)
+        subprocess.run([python, '-m', 'PyInstaller', '--noconfirm',
+                        'PokeCenter.spec'], cwd=LINUX_PATH, check=True)

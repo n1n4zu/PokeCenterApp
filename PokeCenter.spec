@@ -10,7 +10,6 @@ a = Analysis(
     datas=[
         ('pokemon.csv', '.'),
         ('type_matrix.csv', '.'),
-        ('icon.png', '.'),
         ('imgs', 'imgs'),
     ],
 )
@@ -22,7 +21,7 @@ exe = EXE(
     exclude_binaries=True,
     name='PokeCenter',
     console=False,
-    icon='icon.ico' if sys.platform == 'win32' else None,
+    icon='imgs/icon/pokecentericon.ico' if sys.platform == 'win32' else None,
 )
 
 coll = COLLECT(exe, a.binaries, a.datas, *deps, name='PokeCenter')
