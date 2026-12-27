@@ -4,6 +4,7 @@ from kivy.core.window import Window
 from kivy.lang import Builder
 from kivy.utils import get_color_from_hex
 from Menu import MenuWidget
+from pathlib import Path
 
 
 kivy.require('2.3.0')
@@ -28,7 +29,7 @@ STYLE = '''
 
 class PokeCenterApp(App):
     def build(self):
-        self.icon = str('imgs/icon/pokecentericon.jpg')
+        self.icon = str(str(Path(__file__).parent / 'imgs/icon/pokecentericon.ico'))
         Window.clearcolor = get_color_from_hex('#1e1e2e')
         Builder.load_string(STYLE)
         return MenuWidget()
