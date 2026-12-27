@@ -58,7 +58,7 @@ python setup.py
 1. Clone the repository:
 
 ```bash
-git clone [https://github.com/n1n4zu/PokeCenterApp.git](https://github.com/n1n4zu/PokeCenterApp.git)
+git clone https://github.com/n1n4zu/PokeCenterApp.git
 cd PokeCenterApp
 ```
 
