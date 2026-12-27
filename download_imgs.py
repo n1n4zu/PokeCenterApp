@@ -43,7 +43,22 @@ def download_pokemon_sprites(csv_path: str = CSV_FILE, output_dir: Path = OUTPUT
                 api_resp.raise_for_status()
                 data = api_resp.json()
 
-                sprite_url = data.get('sprites', {}).get('front_default')
+                sprites = data.get('sprites', {})
+                official_artwork = (
+                    sprites.get('other', {})
+                    .get('official-artwork', {})
+                    .get('front_default')
+                )
+
+                sv_icon = (
+                    sprites.get('versions', {})
+                    .get('generation-ix', {})
+                    .get('scarlet-violet', {})
+                    .get('icons', {})
+                    .get('front_default')
+                )
+
+                sprite_url = official_artwork or sv_icon or sprites.get('front_default')
                 if not sprite_url:
                     print(f'[{index}/{total}] Missing front_default for id={pokemon_id} ({pokemon_name})')
                     errors += 1
