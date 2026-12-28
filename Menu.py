@@ -5,10 +5,49 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.image import Image
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
-from datasets import df, IMG_DIR
-from func import type_column
+from datasets import df, IMG_DIR, type_matrix, BASE_DIR
+from evolution_text import evolution_lines
 from PokemonList import PokemonListWidget
 from RadarChart import RadarChart
+import json
+
+
+with open(BASE_DIR / 'abilities.json', encoding='utf-8') as file:
+    ABILITIES = json.load(file)
+
+def wrapped_label(text, **kwargs):
+    label = Label(text=text, size_hint_y=None, halign='center', **kwargs)
+    label.bind(width=lambda obj, w: setattr(obj, 'text_size', (w, None)),
+               texture_size=lambda obj, size: setattr(obj, 'height', size[1]))
+    return label
+
+
+def type_column(type_name):
+    attack = type_matrix.loc[type_name]
+    defense = type_matrix[type_name]
+
+    column = BoxLayout(orientation='vertical', size_hint_y=None, spacing=dp(4))
+    column.bind(minimum_height=column.setter('height'))
+    column.add_widget(wrapped_label(f'[b]{type_name.upper()}[/b]', markup=True))
+
+    sections = [
+        ('Super effective', attack[attack == 2]),
+        ('Not very effective', attack[attack == 0.5]),
+        ('Weak', defense[defense == 2]),
+        ('Resists', defense[defense == 0.5]),
+    ]
+    for title, values in sections:
+        types = ', '.join(t.capitalize() for t in values.index) or '-'
+        column.add_widget(wrapped_label(f'[b]{title}[/b]', markup=True))
+        column.add_widget(wrapped_label(types))
+
+    return column
+
+
+def auto_grid(cols, **kwargs):
+    grid = GridLayout(cols=cols, size_hint_y=None, **kwargs)
+    grid.bind(minimum_height=grid.setter('height'))
+    return grid
 
 
 class MenuWidget(GridLayout):
@@ -20,36 +59,44 @@ class MenuWidget(GridLayout):
         self.details.add_widget(Label(text='Choose pokemon'))
         self.add_widget(self.details)
 
-        self.content = BoxLayout(orientation='vertical')
-        self.image = Image(fit_mode='contain')
+        self.content = auto_grid(1, spacing=dp(15))
+        self.details_scroll = ScrollView()
+        self.details_scroll.add_widget(self.content)
 
-        table = GridLayout(cols=2, size_hint_y=None, height=dp(80))
-        self.cells = [Label(font_name='DejaVuSans') for _ in range(8)]
+        self.image = Image(fit_mode='contain', size_hint_y=None, height=dp(200))
+
+        self.table = auto_grid(2)
+        self.cells = [Label(font_name='DejaVuSans', size_hint_y=None, height=dp(20))
+                      for _ in range(8)]
         for cell in self.cells:
-            table.add_widget(cell)
+            self.table.add_widget(cell)
+        self.extreme_cells = [wrapped_label('', markup=True) for _ in range(2)]
 
-        self.matchups = GridLayout(cols=2, size_hint_y=None, spacing=dp(10))
-        self.matchups.bind(minimum_height=self.matchups.setter('height'))
-        self.scroll = ScrollView()
-        self.scroll.add_widget(self.matchups)
+        self.matchups = auto_grid(2, spacing=dp(10))
+        self.abilities = auto_grid(1, spacing=dp(4))
+        self.evolutions = auto_grid(1, spacing=dp(4))
+        self.chart = RadarChart(size_hint_y=None, height=dp(300))
 
-        self.chart = RadarChart()
-
-        for widget in (self.image, table, self.scroll, self.chart):
+        for widget in (self.image, self.table, self.matchups, self.abilities,
+                       self.evolutions, self.chart):
             self.content.add_widget(widget)
 
     def show_details(self, pokemon_id):
         pokemon = df.loc[pokemon_id]
         types = [t for t in (pokemon['type_1'], pokemon['type_2']) if pd.notna(t)]
 
-        if self.content.parent is None:
+        if self.details_scroll.parent is None:
             self.details.clear_widgets()
-            self.details.add_widget(self.content)
+            self.details.add_widget(self.details_scroll)
 
         self.update_image(pokemon)
         self.update_table(pokemon_id, pokemon, types)
+        self.update_extremes(types)
         self.update_matchups(types)
+        self.update_abilities(pokemon['abilities'])
+        self.update_evolutions(pokemon['file_name'])
         self.chart.set_pokemon(pokemon)
+        self.details_scroll.scroll_y = 1
 
     def update_image(self, pokemon):
         path = IMG_DIR / f'{pokemon['file_name']}.png'
@@ -71,9 +118,42 @@ class MenuWidget(GridLayout):
         for cell, text in zip(self.cells, texts):
             cell.text = text
 
+    def update_extremes(self, types):
+        for cell in self.extreme_cells:
+            self.table.remove_widget(cell)
+
+        if len(types) < 2:
+            return
+
+        effective = (type_matrix.loc[types] == 2).all(axis=0)
+        weak = (type_matrix[types] == 2).all(axis=1)
+
+        results = [('Extremely effective', effective), ('Extremely weak', weak)]
+        for cell, (title, mask) in zip(self.extreme_cells, results):
+            names = ', '.join(t.capitalize() for t in mask[mask].index) or '-'
+            cell.text = f'[b]{title}[/b]\n{names}'
+            self.table.add_widget(cell)
+
     def update_matchups(self, types):
         self.matchups.clear_widgets()
         self.matchups.cols = len(types)
         for type_name in types:
             self.matchups.add_widget(type_column(type_name))
-        self.scroll.scroll_y = 1
+
+    def update_evolutions(self, name):
+        self.evolutions.clear_widgets()
+        self.evolutions.add_widget(wrapped_label('[b]Evolutions[/b]', markup=True))
+        for line in evolution_lines(name):
+            self.evolutions.add_widget(
+                wrapped_label(line, markup=True, font_name='DejaVuSans'))
+
+    def update_abilities(self, abilities):
+        self.abilities.clear_widgets()
+        self.abilities.add_widget(wrapped_label('[b]Abilities[/b]', markup=True))
+
+        names = abilities.split(',') if pd.notna(abilities) else []
+        for name in (n.strip() for n in names):
+            title = name.replace('-', ' ').title()
+            text = ABILITIES.get(name) or 'No description'
+            self.abilities.add_widget(
+                wrapped_label(f'[b]{title}[/b]\n{text}', markup=True))

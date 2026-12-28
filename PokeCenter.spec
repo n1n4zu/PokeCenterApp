@@ -11,6 +11,10 @@ a = Analysis(
         ('pokemon.csv', '.'),
         ('type_matrix.csv', '.'),
         ('imgs', 'imgs'),
+        ('evolutions.json', '.'),
+        ('evolution_exceptions.py', '.'),
+        ('evolution_text.py', '.'),
+        ('abilities.json', '.'),
     ],
 )
 pyz = PYZ(a.pure)

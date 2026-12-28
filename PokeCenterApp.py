@@ -24,6 +24,16 @@ STYLE = '''
             pos: self.pos
             size: self.size
             radius: [dp(12)]
+
+<GenerationButton>:
+    color: rgb('#0b2540')
+    canvas.before:
+        Color:
+            rgba: rgb('#0288d1') if self.state == 'down' else rgb('#81d4fa')
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(12)]
 '''
 
 

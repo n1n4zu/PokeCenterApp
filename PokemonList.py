@@ -1,6 +1,6 @@
 from kivy.core.text import Label as CoreLabel
 from kivy.metrics import dp, sp
-from kivy.properties import NumericProperty, ObjectProperty
+from kivy.properties import NumericProperty, ObjectProperty, StringProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.dropdown import DropDown
@@ -17,6 +17,14 @@ class PokemonButton(Button):
 
     def on_release(self):
         self.callback(self.pokemon_id)
+
+
+class GenerationButton(Button):
+    generation = StringProperty('')
+    callback = ObjectProperty(None, allownone=True)
+
+    def on_release(self):
+        self.callback(self.generation)
 
 
 class PokemonListWidget(BoxLayout):
@@ -41,20 +49,20 @@ class PokemonListWidget(BoxLayout):
 
         layout = RecycleBoxLayout(orientation='vertical', spacing=dp(2),
                                   size_hint_y=None, default_size=(None, dp(40)),
-                                  default_size_hint=(1, None))
+                                      default_size_hint=(1, None))
         layout.bind(minimum_height=layout.setter('height'))
 
-        rv = RecycleView()
-        rv.add_widget(layout)
-        rv.viewclass = PokemonButton
-        rv.data = [{'text': name, 'font_name': 'DejaVuSans',
-                    'pokemon_id': i, 'callback': on_select}
-                   for i, name in df['display_name'].items()]
-        self.add_widget(rv)
+        self.expanded = set()  # rozwinięte generacje
+        self.rv = RecycleView()
+        self.rv.add_widget(layout)
+        self.rv.key_viewclass = 'viewclass'  # każdy element sam podaje swój typ
+        self.rv.data = self.build_data()
+        self.add_widget(self.rv)
 
         metric = CoreLabel(font_name='DejaVuSans', font_size=sp(15))
+        texts = list(df['display_name']) + [self.header_text(g) for g in df['generation'].unique()]
         self.size_hint_x = None
-        self.width = max(metric.get_extents(n)[0] for n in df['display_name']) + 30
+        self.width = max(metric.get_extents(t)[0] for t in texts) + 30
 
     def find_matches(self, query, limit=6):
         query = query.strip().lower().lstrip('#')
@@ -104,3 +112,31 @@ class PokemonListWidget(BoxLayout):
         else:
             self.search_input.text = ''
             self.search_input.hint_text = 'Not found'
+
+    def header_text(self, generation):
+        arrow = '▼' if generation in self.expanded else '▶'
+        return f'{arrow} Generation {generation.split('-')[-1].upper()}'
+
+    def build_data(self):
+        data = []
+        for generation, group in df.groupby('generation', sort=False):
+            data.append({'viewclass': 'GenerationButton', 'text': self.header_text(generation),
+                         'font_name': 'DejaVuSans', 'generation': generation,
+                         'callback': self.toggle_generation})
+            if generation in self.expanded:
+                data += [{'viewclass': 'PokemonButton', 'text': name,
+                          'font_name': 'DejaVuSans', 'pokemon_id': i,
+                          'callback': self.on_select}
+                         for i, name in group['display_name'].items()]
+        return data
+
+    def toggle_generation(self, generation):
+        def scrollable(count):
+            return max(count * dp(42) - dp(2) - self.rv.height, 0)
+
+        offset = (1 - self.rv.scroll_y) * scrollable(len(self.rv.data))
+        self.expanded ^= {generation}  # dodaje albo usuwa
+        self.rv.data = self.build_data()
+
+        new = scrollable(len(self.rv.data))
+        self.rv.scroll_y = max(1 - offset / new, 0) if new else 1

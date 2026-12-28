@@ -3,6 +3,7 @@ from kivy.uix.widget import Widget
 from kivy.core.text import Label as CoreLabel
 from kivy.graphics import Color, Line, Mesh, Ellipse, Rectangle
 from kivy.metrics import dp, sp
+from kivy.clock import Clock
 import math
 
 
@@ -16,7 +17,8 @@ class RadarChart(Widget):
         self.names = [s.replace('_', ' ').title() for s in self.STATS]
         self.active = None
         self.points = []
-        self.bind(pos=self.draw, size=self.draw)
+        self.redraw = Clock.create_trigger(self.draw)
+        self.bind(pos=self.redraw, size=self.redraw)
 
     def point(self, i, radius):
         angle = math.pi / 2 - i * math.pi / 3
@@ -39,7 +41,7 @@ class RadarChart(Widget):
     def set_pokemon(self, pokemon):
         self.values = [pokemon[s] for s in self.STATS]
         self.active = None
-        self.draw()
+        self.redraw()
 
     def draw(self, *args):
         self.canvas.clear()
