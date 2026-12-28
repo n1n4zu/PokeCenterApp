@@ -23,7 +23,7 @@ if __name__ == '__main__':
     for name in FILES:
         path = TARGET / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        print('Pobieram', name)
+        print('Downloading:', name)
         urlretrieve(f'{REPO}/{name}', path)
 
     venv = TARGET / 'pkcvenv'
