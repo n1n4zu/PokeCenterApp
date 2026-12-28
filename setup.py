@@ -8,7 +8,7 @@ REPO = 'https://raw.githubusercontent.com/n1n4zu/PokeCenterApp/main'
 TARGET = Path.home() / 'Documents' / 'PokeCenter'
 FILES = [
     'PokeCenterApp.py', 'PokemonList.py', 'Menu.py', 'datasets.py',
-    'download_imgs.py', 'func.py', 'RadarChart.py', 'type_matrix.csv',
+    'download_imgs.py', 'RadarChart.py', 'type_matrix.csv',
     'pokemon.csv', 'requirements.txt', 'PokeCenter.spec',
     'imgs/icon/pokecentericon.ico', 'abilities.json', 'evolution_exceptions.py',
     'evolution_text.py', 'evolutions.json'
