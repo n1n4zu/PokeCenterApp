@@ -34,6 +34,15 @@ STYLE = '''
             pos: self.pos
             size: self.size
             radius: [dp(12)]
+            
+<DropDown>:
+    canvas.before:
+        Color:
+            rgba: rgb('#424242')
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(12)]
 '''
 
 

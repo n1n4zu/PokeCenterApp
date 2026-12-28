@@ -46,16 +46,18 @@ class PokemonListWidget(BoxLayout):
         self.add_widget(search_row)
 
         self.dropdown = DropDown()
+        self.dropdown.container.padding = dp(6)
+        self.dropdown.container.spacing = dp(4)
 
         layout = RecycleBoxLayout(orientation='vertical', spacing=dp(2),
                                   size_hint_y=None, default_size=(None, dp(40)),
                                       default_size_hint=(1, None))
         layout.bind(minimum_height=layout.setter('height'))
 
-        self.expanded = set()  # rozwinięte generacje
+        self.expanded = set()
         self.rv = RecycleView()
         self.rv.add_widget(layout)
-        self.rv.key_viewclass = 'viewclass'  # każdy element sam podaje swój typ
+        self.rv.key_viewclass = 'viewclass'
         self.rv.data = self.build_data()
         self.add_widget(self.rv)
 
@@ -135,7 +137,7 @@ class PokemonListWidget(BoxLayout):
             return max(count * dp(42) - dp(2) - self.rv.height, 0)
 
         offset = (1 - self.rv.scroll_y) * scrollable(len(self.rv.data))
-        self.expanded ^= {generation}  # dodaje albo usuwa
+        self.expanded ^= {generation}
         self.rv.data = self.build_data()
 
         new = scrollable(len(self.rv.data))
