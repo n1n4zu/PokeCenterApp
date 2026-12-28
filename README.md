@@ -6,21 +6,30 @@ The application supports searching by both **name** and **Pokédex ID**, making 
 
 ## Features
 
-- **Search by Name or ID:** Browse the scrollable Pokémon list or search by name (including `#ID` or numeric ID) with live dropdown suggestions.
+- **Search by Name or ID:** Search by name (including `#ID` or numeric ID) with live dropdown suggestions.
+- **Generation-Grouped List:** Browse a virtualized Pokémon list organized into collapsible generation sections.
 - **Pokémon Details:** View ID, display name, primary and secondary types, generation, capture rate, height, and weight, along with the Pokémon sprite when available.
-- **Interactive Radar Chart:** Visualize six base stats (HP, Attack, Defense, Special Attack, Special Defense, and Speed on a 0-255 scale) with hover and touch inspection.
+- **Dual-Type Summary:** Automatically highlights types that are extremely effective (both types super effective) and extremely weak (both types weak) when a Pokémon has two types.
 - **Type Matchups:** Inspect type effectiveness per type, including super effective and not very effective attacking matchups as well as defensive weaknesses and resistances.
-- **Sprite Downloader:** Fetch default front sprites from PokéAPI into the local `imgs` directory using `download_imgs.py`.
+- **Abilities:** View each Pokémon's abilities along with their descriptions loaded from `abilities.json`.
+- **Evolutions & Requirements:** Display evolution chains and how to achieve each evolution (level, items, trades, friendship, time of day, location, known moves, regional forms, and special conditions).
+- **Interactive Radar Chart:** Visualize six base stats (HP, Attack, Defense, Special Attack, Special Defense, and Speed on a 0-255 scale) with hover and touch inspection.
+- **Data & Asset Downloaders:** Fetch sprites, ability descriptions, and evolution data from PokéAPI using the included scripts.
+- **Automated Setup:** Download the repository files, create a virtual environment, fetch assets, and build a standalone desktop executable using `setup.py`.
 
 ## Project Structure
 
+- `setup.py`: Automated installer that downloads project files, sets up a virtual environment, installs dependencies, downloads sprites, and builds the desktop app.
 - `PokeCenterApp.py`: Application entry point, window configuration, and Kivy styling.
-- `Menu.py`: Main two-column layout displaying the Pokémon list, details, type matchups, and radar chart.
-- `PokemonList.py`: Search bar, dropdown suggestions, and virtualized Pokémon list (`RecycleView`).
+- `Menu.py`: Main two-column scrollable layout displaying the Pokémon list, details, dual-type summary, matchups, abilities, evolutions, and radar chart.
+- `PokemonList.py`: Search bar, dropdown suggestions, and collapsible generation-grouped Pokémon list (`RecycleView`).
 - `RadarChart.py`: Custom Kivy canvas widget rendering the six-axis base stat radar chart.
 - `datasets.py`: Loads and normalizes `pokemon.csv` and `type_matrix.csv` using `pandas`.
-- `func.py`: Helper UI components for wrapped labels and type matchup columns.
+- `evolution_text.py`: Formats evolution chains and human-readable evolution conditions from `evolutions.json`.
+- `evolution_exceptions.py`: Handles regional form mappings and evolution edge cases.
 - `download_imgs.py`: Script for downloading Pokémon sprites from PokéAPI.
+- `download_abilities.py`: Script for downloading English ability descriptions into `abilities.json` from PokéAPI.
+- `download_evolutions.py`: Script for downloading evolution chains into `evolutions.json` from PokéAPI.
 - `PokeCenter.spec`: PyInstaller specification for building the standalone application.
 
 ## Tech Stack
@@ -39,19 +48,19 @@ You can automatically download the entire repository, install all dependencies, 
 python setup.py
 ```
     
-1. The script automatically performs the following steps:
+The script automatically performs the following steps:
 
-2. Creates the project directory in your Documents folder (`C:\Users\<user>\Documents\PokeCenter` on Windows or `/home/<user>/Documents/PokeCenter` on Linux) along with `imgs` and `imgs/icon` subdirectories.
+1. Creates the project directory in your Documents folder (`C:\Users\<user>\Documents\PokeCenter` on Windows or `/home/<user>/Documents/PokeCenter` on Linux) along with `imgs` and `imgs/icon` subdirectories.
 
-3. Downloads all required source files, datasets (`pokemon.csv`, `type_matrix.csv`), `requirements.txt`, `PokeCenter.spec`, and the app icon directly from this repository.
+2. Downloads all required source files, datasets (`pokemon.csv`, `type_matrix.csv`), `requirements.txt`, `PokeCenter.spec`, and the app icon directly from this repository.
 
-4. Creates a Python virtual environment named `pkcvenv` inside the project directory.
+3. Creates a Python virtual environment named `pkcvenv` inside the project directory.
 
-5. Installs all required packages from `requirements.txt`.
+4. Installs all required packages from `requirements.txt`.
 
-6. Runs `download_imgs.py` to download Pokémon sprites from PokéAPI.
+5. Runs `download_imgs.py` to download Pokémon sprites from PokéAPI.
 
-7. Builds the standalone desktop executable using PyInstaller (`python -m PyInstaller --noconfirm PokeCenter.spec`).
+6. Builds the standalone desktop executable using PyInstaller (`python -m PyInstaller --noconfirm PokeCenter.spec`).
 
 ## Manual Setup
 
@@ -67,7 +76,13 @@ cd PokeCenterApp
 ```bash
   pip install -r requirements.txt
   ```
-3. Ensure `pokemon.csv`, `type_matrix.csv`, and sprite assets are present in the project directory (you can download sprites into `imgs/` with `download_imgs.py`).
+3. Ensure pokemon.csv, type_matrix.csv, abilities.json, evolutions.json, and sprite assets are present in the project directory. You can generate or refresh them using:
+
+```bash
+python download_imgs.py
+python download_abilities.py
+python download_evolutions.py
+```
 
 4. Run the application:
 

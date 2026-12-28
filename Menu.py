@@ -22,7 +22,7 @@ def wrapped_label(text, **kwargs):
     return label
 
 
-def type_column(type_name):
+def type_column(type_name, combined):
     attack = type_matrix.loc[type_name]
     defense = type_matrix[type_name]
 
@@ -33,9 +33,12 @@ def type_column(type_name):
     sections = [
         ('Super effective', attack[attack == 2]),
         ('Not very effective', attack[attack == 0.5]),
-        ('Weak', defense[defense == 2]),
-        ('Resists', defense[defense == 0.5]),
+        ('No effect', attack[attack == 0]),
+        ('Weak', defense[(defense == 2) & (combined > 1)]),
+        ('Resists', defense[(defense == 0.5) & (combined > 0) & (combined < 1)]),
+        ('Immune', defense[defense == 0]),
     ]
+
     for title, values in sections:
         types = ', '.join(t.capitalize() for t in values.index) or '-'
         column.add_widget(wrapped_label(f'[b]{title}[/b]', markup=True))
@@ -68,9 +71,11 @@ class MenuWidget(GridLayout):
         self.table = auto_grid(2)
         self.cells = [Label(font_name='DejaVuSans', size_hint_y=None, height=dp(20))
                       for _ in range(8)]
+
         for cell in self.cells:
             self.table.add_widget(cell)
-        self.extreme_cells = [wrapped_label('', markup=True) for _ in range(2)]
+
+        self.extreme_cells = [wrapped_label('', markup=True) for _ in range(3)]
 
         self.matchups = auto_grid(2, spacing=dp(10))
         self.abilities = auto_grid(1, spacing=dp(4))
@@ -126,9 +131,13 @@ class MenuWidget(GridLayout):
             return
 
         effective = (type_matrix.loc[types] == 2).all(axis=0)
-        weak = (type_matrix[types] == 2).all(axis=1)
+        combined = type_matrix[types].prod(axis=1)
 
-        results = [('Extremely effective', effective), ('Extremely weak', weak)]
+        results = [
+            ('Extremely effective', effective),
+            ('Extremely weak (4x)', combined == 4),
+            ('Extremely resists (1/4x)', combined == 0.25),
+        ]
         for cell, (title, mask) in zip(self.extreme_cells, results):
             names = ', '.join(t.capitalize() for t in mask[mask].index) or '-'
             cell.text = f'[b]{title}[/b]\n{names}'
@@ -137,8 +146,9 @@ class MenuWidget(GridLayout):
     def update_matchups(self, types):
         self.matchups.clear_widgets()
         self.matchups.cols = len(types)
+        combined = type_matrix[types].prod(axis=1)
         for type_name in types:
-            self.matchups.add_widget(type_column(type_name))
+            self.matchups.add_widget(type_column(type_name, combined))
 
     def update_evolutions(self, name):
         self.evolutions.clear_widgets()
